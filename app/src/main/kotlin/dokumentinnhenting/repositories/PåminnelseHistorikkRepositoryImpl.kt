@@ -43,6 +43,22 @@ class PåminnelseHistorikkRepositoryImpl(private val connection: DBConnection) :
         }
     }
 
+    override fun hentHistorikkForPåminnelserSisteHendelseFørst(påminnelseIDer: List<Long>): List<PåminnelseHistorikkRecord> {
+        val query = """
+            SELECT DISTINCT ON (PAAMINNELSE_ID) * 
+            FROM PAAMINNELSE_HISTORIKK
+            WHERE PAAMINNELSE_ID = ANY(?::BIGINT[])
+            ORDER BY PAAMINNELSE_ID, HENDELSE_TIDSPUNKT DESC, ID DESC
+        """.trimIndent()
+
+        return connection.queryList(query) {
+            setParams {
+                setArray(1, påminnelseIDer.map { it.toString() })
+            }
+            setRowMapper(::mapPåminnelseHistorikkRecord)
+        }
+    }
+
     private fun mapPåminnelseHistorikkRecord(row: Row): PåminnelseHistorikkRecord =
         PåminnelseHistorikkRecord(
             id = row.getLong("ID"),
