@@ -9,6 +9,7 @@ enum class FeatureToggles : FeatureToggle {
     TestToggle,
     KnappForManuellPaaminnelse,
     LagrePaaminnelseHistorikk,
+    BackendVisningAvbruttPaaminnelseDialog,
     ;
 
     override fun key(): String = name
