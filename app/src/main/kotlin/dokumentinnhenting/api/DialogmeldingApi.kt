@@ -9,10 +9,12 @@ import dokumentinnhenting.Azp
 import dokumentinnhenting.integrasjoner.syfo.bestilling.DialogmeldingUthentingService
 import dokumentinnhenting.repositories.DialogmeldingRepositoryImpl
 import dokumentinnhenting.repositories.MottattDialogmeldingRepositoryImpl
+import dokumentinnhenting.repositories.PåminnelseHistorikkRepositoryImpl
 import dokumentinnhenting.repositories.PåminnelseRepositoryImpl
 import dokumentinnhenting.unleash.UnleashGateway
 import dokumentinnhenting.util.Tags
 import no.nav.aap.behandlingsflyt.kontrakt.behandling.BehandlingReferanse
+import no.nav.aap.dokumentinnhenting.kontrakt.AvbruttPåminnelse
 import no.nav.aap.dokumentinnhenting.kontrakt.FellesDialogmeldingDto
 import no.nav.aap.komponenter.dbconnect.transaction
 import no.nav.aap.tilgang.AuthorizationMachineToMachineConfig
@@ -69,10 +71,31 @@ fun NormalOpenAPIRoute.dialogmeldingApi(
                         DialogmeldingRepositoryImpl(connection),
                         MottattDialogmeldingRepositoryImpl(connection),
                         PåminnelseRepositoryImpl(connection),
+                        PåminnelseHistorikkRepositoryImpl(connection),
                         unleash
                     )
                     dialogmeldingUthentingService.hentFellesDialogmeldingerForSak(params.saksnummer)
 
+                })
+            }
+        }
+
+        route("/{saksnummer}/avbruttePaaminnelser") {
+            authorizedGet<HentDialogmeldingerForSakParams, List<AvbruttPåminnelse>>(
+                AuthorizationParamPathConfig(
+                    applicationRole = dialogmeldingApiRolle,
+                    applicationsOnly = true
+                )
+            ) { params ->
+                respond(dataSource.transaction { connection ->
+                    val dialogmeldingUthentingService = DialogmeldingUthentingService(
+                        DialogmeldingRepositoryImpl(connection),
+                        MottattDialogmeldingRepositoryImpl(connection),
+                        PåminnelseRepositoryImpl(connection),
+                        PåminnelseHistorikkRepositoryImpl(connection),
+                        unleash
+                    )
+                    dialogmeldingUthentingService.hentAvbruttePåminnelserForSak(params.saksnummer)
                 })
             }
         }
@@ -89,6 +112,7 @@ fun NormalOpenAPIRoute.dialogmeldingApi(
                         DialogmeldingRepositoryImpl(connection),
                         MottattDialogmeldingRepositoryImpl(connection),
                         PåminnelseRepositoryImpl(connection),
+                        PåminnelseHistorikkRepositoryImpl(connection),
                         unleash
                     )
                     dialogmeldingUthentingService.hentLegeerklæringForespørslerForSakUtenSjekkManuellPåminnelse(BehandlingReferanse(params.behandlingsReferanse))
