@@ -99,7 +99,7 @@ class BestillLegeerklæringSteg(
             oppdaterPåminnelseTabell(funnetBestilling, dialogmeldingUuid)
 
             if (unleash.isEnabled(FeatureToggles.LagrePaaminnelseHistorikk)) {
-                oppdaterPåminnelseHistorikkTabell(funnetBestilling, dialogmeldingUuid)
+                oppdaterPåminnelseHistorikkTabell(funnetBestilling)
             }
         }
 
@@ -124,15 +124,16 @@ class BestillLegeerklæringSteg(
         }
     }
 
-    private fun oppdaterPåminnelseHistorikkTabell(bestilling: DialogmeldingFullRecord, dialogmeldingUuid: UUID) {
-        val dialogmeldingUuidHistorikk = if (bestilling.dokumentasjonType == DokumentasjonType.PURRING) {
-            requireNotNull(bestilling.tidligereBestillingReferanse) {
-                "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere historikk på riktig purring/påminnelse!"
-            }
-            bestilling.tidligereBestillingReferanse
-        } else {
-            dialogmeldingUuid
+    private fun oppdaterPåminnelseHistorikkTabell(bestilling: DialogmeldingFullRecord) {
+        if (bestilling.dokumentasjonType != DokumentasjonType.PURRING) {
+            return
         }
+
+        requireNotNull(bestilling.tidligereBestillingReferanse) {
+            "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere historikk på riktig purring/påminnelse!"
+        }
+
+        val dialogmeldingUuidHistorikk = bestilling.tidligereBestillingReferanse
 
         val påminnelseRecord = påminnelseRepository.hentPåminnelseForDialogmeldingId(dialogmeldingUuidHistorikk)
             .firstOrNull()

@@ -79,7 +79,9 @@ class DialogmeldingUthentingService(
             .filter { it.dokumentasjonType == DokumentasjonType.L40 }
             .map { it.dialogmeldingUuid }
 
-        val påminnelser = påminnelseRepository.hentPåminnelseForDialogmeldinger(forespørslerDialogmeldingUuid)
+        val påminnelser = påminnelseRepository.hentPåminnelseForDialogmeldinger(
+            forespørslerDialogmeldingUuid
+        )
         val relevantePåminnelserIDer = påminnelser
             .filter { it.status == PåminnelseStatus.AVBRUTT }
             .filter { !it.erPåminnelseDatoNåddEllerPassert() }
@@ -90,17 +92,19 @@ class DialogmeldingUthentingService(
         val relevantHistorikk = påminnelseHistorikkRepository.hentHistorikkForPåminnelserSisteHendelse(
             relevantePåminnelserIDer
         )
-        val avbruttePåminnelser = relevantHistorikk.map { påminnelseHistorikk ->
-            val påminnelse = påminnelserMap[påminnelseHistorikk.påminnelseId]
-            val dialogmelding = sendteDialogmeldingerMap[påminnelse!!.dialogmeldingId]!!
-            AvbruttPåminnelse(
-                avbruttAv = påminnelseHistorikk.opprettetAv.ident,
-                avbruttTidspunkt = påminnelseHistorikk.hendelseTidspunkt,
-                navnBehandler = dialogmelding.behandlerNavn,
-                tidspunktOpprinneligForespørsel = dialogmelding.opprettet,
-                bestillingId = dialogmelding.dialogmeldingUuid,
-                behandlingsReferanse = dialogmelding.behandlingsReferanse
-            )
+        val avbruttePåminnelser = relevantHistorikk
+            .filter { it.påminnelseStatus == PåminnelseStatus.AVBRUTT }
+            .map { påminnelseHistorikk ->
+                val påminnelse = påminnelserMap[påminnelseHistorikk.påminnelseId]
+                val dialogmelding = sendteDialogmeldingerMap[påminnelse!!.dialogmeldingId]!!
+                AvbruttPåminnelse(
+                    avbruttAv = påminnelseHistorikk.opprettetAv.ident,
+                    avbruttTidspunkt = påminnelseHistorikk.hendelseTidspunkt,
+                    navnBehandler = dialogmelding.behandlerNavn,
+                    tidspunktOpprinneligForespørsel = dialogmelding.opprettet,
+                    bestillingId = dialogmelding.dialogmeldingUuid,
+                    behandlingsReferanse = dialogmelding.behandlingsReferanse
+                )
         }
         return avbruttePåminnelser
     }
