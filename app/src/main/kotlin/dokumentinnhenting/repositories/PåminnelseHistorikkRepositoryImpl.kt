@@ -43,7 +43,7 @@ class PåminnelseHistorikkRepositoryImpl(private val connection: DBConnection) :
         }
     }
 
-    override fun hentHistorikkForPåminnelserSisteHendelseFørst(påminnelseIDer: List<Long>): List<PåminnelseHistorikkRecord> {
+    override fun hentHistorikkForPåminnelserSisteHendelse(påminnelseIDer: List<Long>): List<PåminnelseHistorikkRecord> {
         val query = """
             SELECT DISTINCT ON (PAAMINNELSE_ID) * 
             FROM PAAMINNELSE_HISTORIKK

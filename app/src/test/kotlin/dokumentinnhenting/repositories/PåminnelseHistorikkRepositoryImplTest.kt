@@ -75,7 +75,7 @@ class PåminnelseHistorikkRepositoryImplTest {
     }
 
     @Test
-    fun `hentHistorikkForPåminnelserSisteHendelseFørst henter siste historikk for hver ID`() {
+    fun `hentHistorikkForPåminnelserSisteHendelse henter siste historikk for hver ID`() {
         val påminnelseTreff1ØnsketOpprettetAv = Bruker("a12345")
         val påminnelseTreff1IkkeØnsketOpprettetAv = Bruker("a56789")
         val påminnelseTreff2ØnsketOpprettetAv = Bruker("b13579")
@@ -164,7 +164,7 @@ class PåminnelseHistorikkRepositoryImplTest {
                 it.dialogmeldingId == returnerteDialogmeldingIDer[1]
             }.map { it.id!! }
 
-            repository.hentHistorikkForPåminnelserSisteHendelseFørst(påminnelseIDerSomSkalHentes)
+            repository.hentHistorikkForPåminnelserSisteHendelse(påminnelseIDerSomSkalHentes)
         }
 
         assertThat(historikk).hasSize(2)
