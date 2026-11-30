@@ -59,17 +59,6 @@ class DialogmeldingUthentingService(
     }
 
     fun hentAvbruttePåminnelserForSak(saksnummer: String): List<AvbruttPåminnelse> {
-        // TODO 2736: Filtrer på L40-forespørsel med status AVBRUTT og lag liste
-        //   For hvert treff:
-        //     Filtrer på de hvor påminnelsesdato IKKE er nådd eller passert
-        //       For hvert treff:
-        //         Hent siste entry fra påminnelsehistorikk per påminnelse
-        //         Kombiner data fra dialogmelding med tilhørende påminnelse og påminnelsehistorikk for å lage
-        //           en liste av AvbruttPåminnelse.
-        //
-        // - Test case 1: SENDT etter dato, AVBRUTT etter dato, PLANLAGT etter dato - resulterer i 0 treff
-        // - Test case 2: AVBRUTT før dato x2, PLANLAGT før dato - 2 treff
-
         if (!unleash.isEnabled(FeatureToggles.BackendVisningAvbruttPaaminnelseDialog)) {
             return emptyList()
         }
