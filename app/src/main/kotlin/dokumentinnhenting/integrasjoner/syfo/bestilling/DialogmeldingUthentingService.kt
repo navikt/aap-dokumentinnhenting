@@ -82,10 +82,11 @@ class DialogmeldingUthentingService(
             relevantePåminnelserIDer
         )
         val avbruttePåminnelser = relevantHistorikk
-            // 1. Des 2026: Kan skje at en påminnelse ikke har et entry i historikk-repoet, f.eks. ifbm. feature toggle
-            //   eller evt. en feil, eller at det skjer en feil der siste historikk for en påminnelse ikke har status
-            //   avbrutt selv om påminnelsen i seg selv har den statusen, men da vil vi ikke ha det med i denne lista
-            //   fordi vi da må la noen av feltene være tomme i boblene hvor infoen skal brukes.
+            // 1. Des 2026: Kan skje at en påminnelse ikke har et entry i historikk-repoet, f.eks. ifbm. feature toggle,
+            //   forespørsler sendt før denne funksjonaliteten kom ut, eller evt. en feil, eller at det skjer en feil
+            //   der siste historikk for en påminnelse ikke har status AVBRUTT selv om påminnelsen i seg selv har den
+            //   statusen, men da vil vi ikke ha det med i denne lista fordi vi da måtte latt noen av feltene være tomme
+            //   i boblene hvor infoen skal brukes.
             .filter { it.påminnelseStatus == PåminnelseStatus.AVBRUTT }
             .map { påminnelseHistorikk ->
                 val påminnelse = påminnelserMap[påminnelseHistorikk.påminnelseId]

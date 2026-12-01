@@ -106,7 +106,7 @@ class BestillLegeerklæringSteg(
     private fun oppdaterPåminnelseTabell(bestilling: DialogmeldingFullRecord, dialogmeldingUuid: UUID) {
         if (bestilling.dokumentasjonType == DokumentasjonType.PURRING) {
             requireNotNull(bestilling.tidligereBestillingReferanse) {
-                "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere status på riktig purring/påminnelse!"
+                "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere status på riktig purring/påminnelse. DialogmeldingUUID: ${bestilling.dialogmeldingUuid}"
             }
 
             påminnelseRepository.settPåminnelseSendt(
@@ -127,7 +127,7 @@ class BestillLegeerklæringSteg(
         }
 
         requireNotNull(bestilling.tidligereBestillingReferanse) {
-            "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere historikk på riktig purring/påminnelse!"
+            "'tidligereBestillingReferanse' må være satt for purringer for å kunne oppdatere historikk på riktig purring/påminnelse. DialogmeldingUUID: ${bestilling.dialogmeldingUuid}"
         }
 
         val dialogmeldingUuidHistorikk = bestilling.tidligereBestillingReferanse
