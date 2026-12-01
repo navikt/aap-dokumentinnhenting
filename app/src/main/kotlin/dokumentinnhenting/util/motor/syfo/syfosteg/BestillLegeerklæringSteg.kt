@@ -97,10 +97,7 @@ class BestillLegeerklæringSteg(
 
         if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
             oppdaterPåminnelseTabell(funnetBestilling, dialogmeldingUuid)
-
-            if (unleash.isEnabled(FeatureToggles.LagrePaaminnelseHistorikk)) {
-                oppdaterPåminnelseHistorikkTabell(funnetBestilling)
-            }
+            oppdaterPåminnelseHistorikkTabell(funnetBestilling)
         }
 
         return SyfoSteg.Resultat.FULLFØRT
