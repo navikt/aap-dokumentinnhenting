@@ -2,6 +2,7 @@ package dokumentinnhenting.repositories
 
 import dokumentinnhenting.integrasjoner.syfo.bestilling.DialogmeldingRecord
 import dokumentinnhenting.integrasjoner.syfo.bestilling.DokumentasjonType
+import dokumentinnhenting.integrasjoner.syfo.bestilling.PåminnelseHistorikkRecord
 import dokumentinnhenting.integrasjoner.syfo.bestilling.PåminnelseRecord
 import dokumentinnhenting.integrasjoner.syfo.bestilling.PåminnelseStatus
 import dokumentinnhenting.randomNavIdent
@@ -71,6 +72,122 @@ class PåminnelseHistorikkRepositoryImplTest {
         assertThat(lagretPåminnelseRecord?.opprettetAv).isEqualTo(opprettetAv)
         assertThat(lagretPåminnelseRecord?.påminnelseStatus).isEqualTo(påminnelse.status)
         assertThat(lagretPåminnelseRecord?.hendelseTidspunkt).isEqualTo(endringTidspunkt)
+    }
+
+    @Test
+    fun `hentHistorikkForPåminnelserSisteHendelse henter siste historikk for hver ID`() {
+        val påminnelseTreff1ØnsketOpprettetAv = Bruker("a12345")
+        val påminnelseTreff1IkkeØnsketOpprettetAv = Bruker("a56789")
+        val påminnelseTreff2ØnsketOpprettetAv = Bruker("b13579")
+        val påminnelseTreff2IkkeØnsketOpprettetAv = Bruker("b24680")
+        val baseTid = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)
+        val sisteForespørselSendtTidspunkt = baseTid
+
+        val dialogmeldingTreff1 = lagDialogmeldingRecord()
+        val dialogmeldingTreff2 = lagDialogmeldingRecord()
+        val dialogmeldingIkkeRelevant = lagDialogmeldingRecord()
+
+        val returnerteDialogmeldingIDer = dataSource.transaction { connection ->
+            val dialogmeldingRepository = DialogmeldingRepositoryImpl(connection)
+
+            val dialogmeldingIdListe = listOf(
+                dialogmeldingRepository.opprettDialogmelding(dialogmeldingTreff1),
+                dialogmeldingRepository.opprettDialogmelding(dialogmeldingTreff2),
+                dialogmeldingRepository.opprettDialogmelding(dialogmeldingIkkeRelevant)
+            )
+            dialogmeldingIdListe
+        }
+
+        val lagredePåminnelser = dataSource.transaction { connection ->
+            val repository = PåminnelseRepositoryImpl(connection)
+
+            val påminnelseIdListe = mutableListOf<Long>()
+            påminnelseIdListe.add(repository.opprettPåminnelseEllerOppdaterStatus(
+                lagPåminnelseRecord(returnerteDialogmeldingIDer[0])
+            ))
+            påminnelseIdListe.add(repository.opprettPåminnelseEllerOppdaterStatus(
+                lagPåminnelseRecord(returnerteDialogmeldingIDer[1])
+            ))
+            påminnelseIdListe.add(repository.opprettPåminnelseEllerOppdaterStatus(
+                lagPåminnelseRecord(returnerteDialogmeldingIDer[2])
+            ))
+            repository.hentPåminnelseForDialogmeldinger(returnerteDialogmeldingIDer)
+        }
+
+        dataSource.transaction { connection ->
+            val repository = PåminnelseHistorikkRepositoryImpl(connection)
+
+            // Påminnelse 1 - Treff
+            val påminnelseTreff1 = lagredePåminnelser[0]
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseTreff1.copy(status = PåminnelseStatus.PLANLAGT),
+                påminnelseTreff1IkkeØnsketOpprettetAv,
+                baseTid.minusDays(9)
+            )
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseTreff1.copy(status = PåminnelseStatus.AVBRUTT),
+                påminnelseTreff1ØnsketOpprettetAv,
+                baseTid.minusDays(7)
+            )
+
+            // Påminnelse 2 - Treff
+            val påminnelseTreff2 = lagredePåminnelser[1]
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseTreff2.copy(status = PåminnelseStatus.PLANLAGT),
+                påminnelseTreff2IkkeØnsketOpprettetAv,
+                baseTid.minusDays(8)
+            )
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseTreff2.copy(status = PåminnelseStatus.AVBRUTT),
+                påminnelseTreff2IkkeØnsketOpprettetAv,
+                baseTid.minusDays(6)
+            )
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseTreff2.copy(status = PåminnelseStatus.SENDT, sisteForespørselSendt = sisteForespørselSendtTidspunkt),
+                påminnelseTreff2ØnsketOpprettetAv,
+                baseTid.minusDays(4)
+            )
+
+            // Påminnelse 3 - Ikke treff
+            val påminnelseIkkeRelevant = lagredePåminnelser[2]
+            repository.lagreNyPåminnelseStatusEndring(
+                påminnelseIkkeRelevant.copy(status = PåminnelseStatus.PLANLAGT),
+                påminnelseTreff1IkkeØnsketOpprettetAv,
+                baseTid.minusDays(3)
+            )
+        }
+
+        val historikk = dataSource.transaction { connection ->
+            val repository = PåminnelseHistorikkRepositoryImpl(connection)
+            val påminnelseIDerSomSkalHentes = lagredePåminnelser.filter {
+                it.dialogmeldingId == returnerteDialogmeldingIDer[0] ||
+                it.dialogmeldingId == returnerteDialogmeldingIDer[1]
+            }.map { it.id!! }
+
+            repository.hentHistorikkForPåminnelserSisteHendelse(påminnelseIDerSomSkalHentes)
+        }
+
+        assertThat(historikk).hasSize(2)
+        assertThat(historikk[0]).isEqualTo(
+            PåminnelseHistorikkRecord(
+                id = historikk[0].id,
+                påminnelseId = lagredePåminnelser[0].id!!,
+                opprettetAv = påminnelseTreff1ØnsketOpprettetAv,
+                påminnelseStatus = PåminnelseStatus.AVBRUTT,
+                sisteForespørselSendt = null,
+                hendelseTidspunkt = historikk[0].hendelseTidspunkt,
+            )
+        )
+        assertThat(historikk[1]).isEqualTo(
+            PåminnelseHistorikkRecord(
+                id = historikk[1].id,
+                påminnelseId = lagredePåminnelser[1].id!!,
+                opprettetAv = påminnelseTreff2ØnsketOpprettetAv,
+                påminnelseStatus = PåminnelseStatus.SENDT,
+                sisteForespørselSendt = sisteForespørselSendtTidspunkt,
+                hendelseTidspunkt = historikk[1].hendelseTidspunkt,
+            )
+        )
     }
 
     private fun lagDialogmeldingRecord(

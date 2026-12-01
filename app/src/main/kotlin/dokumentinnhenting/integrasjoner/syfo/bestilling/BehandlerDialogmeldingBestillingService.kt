@@ -47,7 +47,7 @@ class BehandlerDialogmeldingBestillingService(
         }
     }
 
-    fun sendPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker?): UUID {
+    fun sendPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker): UUID {
         val bestilling = dialogmeldingRepository.hentBestillingEldreEnnAntallDager(
             dialogmeldingUuid.uuid,
             DIALOGMELDING_PÅMINNELSE_HENT_BESTILLINGER_ELDRE_ENN
@@ -90,7 +90,7 @@ class BehandlerDialogmeldingBestillingService(
         }
     }
 
-    fun avbrytPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker?) {
+    fun avbrytPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker) {
         val bestilling = dialogmeldingRepository.hentByDialogId(dialogmeldingUuid.uuid)
             ?: throw IllegalArgumentException("Fant ikke bestilling med dialogmeldingUuid $dialogmeldingUuid")
 
@@ -115,7 +115,7 @@ class BehandlerDialogmeldingBestillingService(
     }
 
 
-    fun gjenopptaPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker?) {
+    fun gjenopptaPåminnelseForBestilling(dialogmeldingUuid: DialogmeldingUUID, bestillerNavIdent: Bruker) {
         val bestilling = dialogmeldingRepository.hentByDialogId(dialogmeldingUuid.uuid)
             ?: throw IllegalArgumentException("Fant ikke bestilling med dialogmeldingUuid $dialogmeldingUuid")
 
@@ -262,7 +262,7 @@ class BehandlerDialogmeldingBestillingService(
         return dialogmeldingRepository.opprettDialogmelding(melding)
     }
 
-    private fun opprettEllerOppdaterPåminnelseRecord(dialogmelding: DialogmeldingRecord, bestillerNavIdent: Bruker?) {
+    private fun opprettEllerOppdaterPåminnelseRecord(dialogmelding: DialogmeldingRecord, bestillerNavIdent: Bruker) {
         log.info("Oppretter påminnelseobjekt i repository for sak ${dialogmelding.saksnummer}")
 
         val nyPåminnelseRecord = dialogmelding.tilPåminnelseRecord(
@@ -272,15 +272,13 @@ class BehandlerDialogmeldingBestillingService(
         val påminnelseId = påminnelseRepository.opprettPåminnelseEllerOppdaterStatus(nyPåminnelseRecord)
         val påminnelseRecordMedId = nyPåminnelseRecord.copy(id = påminnelseId)
 
-        if (unleash.isEnabled(FeatureToggles.LagrePaaminnelseHistorikk) && bestillerNavIdent != null) {
-            opprettPåminnelseStatusEndringHistorikk(påminnelseRecordMedId, bestillerNavIdent)
-        }
+        opprettPåminnelseStatusEndringHistorikk(påminnelseRecordMedId, bestillerNavIdent)
     }
 
     private fun opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
         dialogmelding: DialogmeldingFullRecord,
         status: PåminnelseStatus,
-        bestillerNavIdent: Bruker?
+        bestillerNavIdent: Bruker
     ) {
         log.info("Oppretter påminnelseobjekt i repository for sak ${dialogmelding.saksnummer}")
 
@@ -294,12 +292,10 @@ class BehandlerDialogmeldingBestillingService(
             .hentPåminnelseForDialogmeldingId(dialogmelding.dialogmeldingUuid)
             .single { it.id == påminnelseId }
 
-        if (unleash.isEnabled(FeatureToggles.LagrePaaminnelseHistorikk) && bestillerNavIdent != null) {
-            opprettPåminnelseStatusEndringHistorikk(
-                påminnelseMedId,
-                bestillerNavIdent
-            )
-        }
+        opprettPåminnelseStatusEndringHistorikk(
+            påminnelseMedId,
+            bestillerNavIdent
+        )
     }
 
     private fun opprettPåminnelseStatusEndringHistorikk(påminnelse: PåminnelseRecord, bestillerNavIdent: Bruker) {

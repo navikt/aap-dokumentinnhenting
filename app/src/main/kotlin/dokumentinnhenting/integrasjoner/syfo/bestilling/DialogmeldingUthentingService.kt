@@ -4,10 +4,12 @@ import dokumentinnhenting.api.tilFellesDialogmeldingDto
 import dokumentinnhenting.api.tilPåminnelseRecord
 import dokumentinnhenting.repositories.DialogmeldingRepositoryImpl
 import dokumentinnhenting.repositories.MottattDialogmeldingRepository
+import dokumentinnhenting.repositories.PåminnelseHistorikkRepository
 import dokumentinnhenting.repositories.PåminnelseRepository
 import dokumentinnhenting.unleash.FeatureToggles
 import dokumentinnhenting.unleash.UnleashGateway
 import no.nav.aap.behandlingsflyt.kontrakt.behandling.BehandlingReferanse
+import no.nav.aap.dokumentinnhenting.kontrakt.AvbruttPåminnelse
 import no.nav.aap.dokumentinnhenting.kontrakt.FellesDialogmeldingDto
 import java.time.LocalDateTime
 import java.util.UUID
@@ -16,6 +18,7 @@ class DialogmeldingUthentingService(
     val dialogmeldingRepository: DialogmeldingRepositoryImpl,
     val mottattDialogmeldingRepository: MottattDialogmeldingRepository,
     val påminnelseRepository: PåminnelseRepository,
+    val påminnelseHistorikkRepository: PåminnelseHistorikkRepository,
     val unleash: UnleashGateway
 ) {
     fun hentFellesDialogmeldingerForSak(saksnummer: String): List<FellesDialogmeldingDto> {
@@ -28,7 +31,7 @@ class DialogmeldingUthentingService(
     private fun hentSendteDialogmeldinger(saksnummer: String): List<FellesDialogmeldingDto> {
         val sendteDialogmeldinger = dialogmeldingRepository.hentForSaksnummer(saksnummer)
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
+        val dialogmeldingIDerSomKanPåminnes = if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
             leggTilManglendePåminnelser(
                 sendteDialogmeldinger.filter { it.dokumentasjonType == DokumentasjonType.L40 }
             )
@@ -40,15 +43,64 @@ class DialogmeldingUthentingService(
             return sendteDialogmeldinger.map {
                 it.tilFellesDialogmeldingDto(dialogmeldingIDerSomKanPåminnes)
             }
+        } else {
+            emptyMap<UUID, LocalDateTime?>()
         }
 
-        return sendteDialogmeldinger.map { it.tilFellesDialogmeldingDto(emptyMap()) }
+        return sendteDialogmeldinger.map {
+            it.tilFellesDialogmeldingDto(dialogmeldingIDerSomKanPåminnes)
+        }
     }
 
     private fun hentMottatteDialogmeldinger(saksnummer: String): List<FellesDialogmeldingDto> {
         val mottatteDialogmeldinger = mottattDialogmeldingRepository.hentForSaksnummer(saksnummer)
 
         return mottatteDialogmeldinger.map { it.tilFellesDialogmeldingDto() }
+    }
+
+    fun hentAvbruttePåminnelserForSak(saksnummer: String): List<AvbruttPåminnelse> {
+        if (!unleash.isEnabled(FeatureToggles.BackendVisningAvbruttPaaminnelseDialog)) {
+            return emptyList()
+        }
+
+        val sendteDialogmeldinger = dialogmeldingRepository.hentForSaksnummer(saksnummer)
+        val forespørslerDialogmeldingUuid = sendteDialogmeldinger
+            .filter { it.dokumentasjonType == DokumentasjonType.L40 }
+            .map { it.dialogmeldingUuid }
+
+        val påminnelser = påminnelseRepository.hentPåminnelseForDialogmeldinger(
+            forespørslerDialogmeldingUuid
+        )
+        val relevantePåminnelserIDer = påminnelser
+            .filter { it.status == PåminnelseStatus.AVBRUTT }
+            .filter { !it.erPåminnelseDatoNåddEllerPassert() }
+            .mapNotNull { it.id }
+
+        val sendteDialogmeldingerMap = sendteDialogmeldinger.associateBy { it.dialogmeldingUuid }
+        val påminnelserMap = påminnelser.associateBy { it.id }
+        val relevantHistorikk = påminnelseHistorikkRepository.hentHistorikkForPåminnelserSisteHendelse(
+            relevantePåminnelserIDer
+        )
+        val avbruttePåminnelser = relevantHistorikk
+            // 1. Des 2026: Kan skje at en påminnelse ikke har et entry i historikk-repoet, f.eks. ifbm. feature toggle,
+            //   forespørsler sendt før denne funksjonaliteten kom ut, eller evt. en feil, eller at det skjer en feil
+            //   der siste historikk for en påminnelse ikke har status AVBRUTT selv om påminnelsen i seg selv har den
+            //   statusen, men da vil vi ikke ha det med i denne lista fordi vi da måtte latt noen av feltene være tomme
+            //   i boblene hvor infoen skal brukes.
+            .filter { it.påminnelseStatus == PåminnelseStatus.AVBRUTT }
+            .map { påminnelseHistorikk ->
+                val påminnelse = påminnelserMap[påminnelseHistorikk.påminnelseId]
+                val dialogmelding = sendteDialogmeldingerMap[påminnelse!!.dialogmeldingId]!!
+                AvbruttPåminnelse(
+                    avbruttAv = påminnelseHistorikk.opprettetAv.ident,
+                    avbruttTidspunkt = påminnelseHistorikk.hendelseTidspunkt,
+                    navnBehandler = dialogmelding.behandlerNavn,
+                    tidspunktOpprinneligForespørsel = dialogmelding.opprettet,
+                    bestillingId = dialogmelding.dialogmeldingUuid,
+                    behandlingsReferanse = dialogmelding.behandlingsReferanse
+                )
+        }
+        return avbruttePåminnelser
     }
 
     fun hentLegeerklæringForespørslerForSakUtenSjekkManuellPåminnelse(

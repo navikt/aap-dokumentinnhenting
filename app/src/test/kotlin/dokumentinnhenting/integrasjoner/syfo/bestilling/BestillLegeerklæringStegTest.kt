@@ -107,7 +107,7 @@ class BestillLegeerklæringStegTest {
     }
 
     @Test
-    fun `Status i Påminnelse og PåminnelseHistorikk forblir PLANLAGT ved L40 forespørsel som ikke er PURRING`() {
+    fun `Status i Påminnelse forblir PLANLAGT ved L40 forespørsel som ikke er PURRING`() {
         val saksnummer = Random.nextLong().toString()
         val dto = lagDokumentinnhentingBestilling(saksnummer, DokumentasjonType.L40)
 
@@ -116,7 +116,6 @@ class BestillLegeerklæringStegTest {
 
         lateinit var dialogmeldingUuid: UUID
         lateinit var påminnelse: PåminnelseRecord
-        lateinit var påminnelseHistorikk: PåminnelseHistorikkRecord
 
         dataSource.transaction { connection ->
             settRepositories(connection)
@@ -150,20 +149,15 @@ class BestillLegeerklæringStegTest {
             )
 
             påminnelse = påminnelseRepository.hentPåminnelseForDialogmeldingId(dialogmeldingUuid).first()
-
-            assertThat(påminnelse).isNotNull
-
-            påminnelseHistorikk = påminnelseHistorikkRepository.hentPåminnelserPåPåminnelseId(påminnelse.id!!).last()
         }
+
+        assertThat(påminnelse).isNotNull
 
         val lagretBestilling = hentRepositoryData(dataSource, saksnummer)
         assertEquals(dialogmeldingUuid, lagretBestilling[0].dialogmeldingUuid)
 
         assertThat(påminnelse.status).isEqualTo(PåminnelseStatus.PLANLAGT)
         assertThat(påminnelse.sisteForespørselSendt).isNotNull
-
-        assertThat(påminnelseHistorikk.påminnelseStatus).isEqualTo(PåminnelseStatus.PLANLAGT)
-        assertThat(påminnelseHistorikk.sisteForespørselSendt).isNotNull
     }
 
     @Test

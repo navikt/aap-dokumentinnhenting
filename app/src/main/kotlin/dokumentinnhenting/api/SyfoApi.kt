@@ -18,7 +18,6 @@ import dokumentinnhenting.integrasjoner.syfo.oppslag.SyfoGateway
 import dokumentinnhenting.repositories.DialogmeldingRepositoryImpl
 import dokumentinnhenting.unleash.UnleashGatewayImpl
 import dokumentinnhenting.util.BestillingCache
-import dokumentinnhenting.util.DialogmeldingUUID
 import dokumentinnhenting.util.Tags
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
@@ -28,10 +27,8 @@ import no.nav.aap.dokumentinnhenting.kontrakt.DialogmeldingForhåndsvisningDto
 import no.nav.aap.dokumentinnhenting.kontrakt.DialogmeldingStatusTilBehandslingsflytDto
 import no.nav.aap.dokumentinnhenting.kontrakt.FastlegeDto
 import no.nav.aap.dokumentinnhenting.kontrakt.ForhåndsvisDialogmeldingDto
-import no.nav.aap.dokumentinnhenting.kontrakt.LegeerklæringPurringDto
 import no.nav.aap.komponenter.dbconnect.transaction
 import no.nav.aap.komponenter.server.auth.token
-import no.nav.aap.komponenter.verdityper.Bruker
 import no.nav.aap.tilgang.AuthorizationBodyPathConfig
 import no.nav.aap.tilgang.AuthorizationParamPathConfig
 import no.nav.aap.tilgang.Operasjon
@@ -74,24 +71,6 @@ fun NormalOpenAPIRoute.syfoApi(
                 BestillingCache.add(req.saksnummer)
                 val service = BehandlerDialogmeldingBestillingService.konstruer(connection, UnleashGatewayImpl)
                 service.bestillNyDialogmeldingForespørsel(req)
-            }
-            respond(response)
-        }
-
-        // TODO: slett når behandlingsflyt er over på nytt /paaminnelse-endepunkt
-        route("/purring").authorizedPost<Unit, UUID, LegeerklæringPurringDto>(
-            AuthorizationBodyPathConfig(
-                operasjon = Operasjon.SAKSBEHANDLE,
-                applicationRole = syfoApiRolle,
-                applicationsOnly = true
-            )
-        ) { _, req ->
-            val response = dataSource.transaction { connection ->
-                val service = BehandlerDialogmeldingBestillingService.konstruer(connection, UnleashGatewayImpl)
-                service.sendPåminnelseForBestilling(
-                    DialogmeldingUUID(req.dialogmeldingUuid),
-                    req.bestillerNavIdent?.let(::Bruker)
-                )
             }
             respond(response)
         }

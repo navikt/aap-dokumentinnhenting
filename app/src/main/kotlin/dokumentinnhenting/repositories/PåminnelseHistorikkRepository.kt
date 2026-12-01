@@ -9,4 +9,5 @@ import java.time.LocalDateTime
 interface PåminnelseHistorikkRepository : Repository {
     fun lagreNyPåminnelseStatusEndring(påminnelse: PåminnelseRecord, opprettetAvIdent: Bruker, endringTidspunkt: LocalDateTime)
     fun hentPåminnelserPåPåminnelseId(påminnelseId: Long): List<PåminnelseHistorikkRecord>
+    fun hentHistorikkForPåminnelserSisteHendelse(påminnelseIDer: List<Long>): List<PåminnelseHistorikkRecord>
 }
