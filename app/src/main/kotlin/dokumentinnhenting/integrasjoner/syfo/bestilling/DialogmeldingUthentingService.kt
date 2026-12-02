@@ -126,7 +126,7 @@ class DialogmeldingUthentingService(
             .filter { påminnelse ->
                 påminnelse.erPåminnelseDatoNåddEllerPassert() &&
                 påminnelse.status != PåminnelseStatus.PLANLAGT &&
-                !påminnelse.erForespørselSendtSisteAntallDager(MINSTE_ANTALL_DØGN_SIDEN_FORRIGE_PÅMINNELSE)
+                !påminnelse.erForTidligÅSendePåminnelse(MINSTE_ANTALL_DØGN_SIDEN_FORRIGE_PÅMINNELSE)
             }
             .associate { it.dialogmeldingId to it.sisteForespørselSendt }
     }

@@ -13,9 +13,9 @@ data class PåminnelseRecord(
     val opprettetTidspunkt: LocalDateTime,
     val sisteForespørselSendt: LocalDateTime?,
 ) {
-    fun erForespørselSendtSisteAntallDager(antallDager: Long) =
+    fun erForTidligÅSendePåminnelse(antallDager: Long) =
         sisteForespørselSendt != null &&
-        sisteForespørselSendt.plusDays(antallDager) > LocalDateTime.now()
+        sisteForespørselSendt.plusDays(antallDager).toLocalDate() > LocalDate.now()
     fun erPåminnelseDatoNåddEllerPassert() =
         påminnelseDato <= LocalDate.now()
 }
