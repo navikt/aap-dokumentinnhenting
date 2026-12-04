@@ -14,8 +14,12 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.UUID.randomUUID
@@ -584,6 +588,26 @@ class PåminnelseRepositoryImplTest {
                 påminnelseDato = returnertePåminnelser[1].påminnelseDato
             )
         )
+    }
+
+    private fun forespørselSendtSisteDagerCases() = listOf(
+        Arguments.of(LocalDateTime.now(), true),
+        Arguments.of(LocalDateTime.now().minusDays(1).with(LocalTime.MAX), false),
+        Arguments.of(LocalDateTime.now().plusDays(1), true),
+        Arguments.of(null, false),
+    )
+
+    @ParameterizedTest
+    @MethodSource("forespørselSendtSisteDagerCases")
+    fun `erForTidligÅSendePåminnelse returnerer riktig resultat`(
+        sisteForespørselSendt: LocalDateTime?,
+        forventetResultat: Boolean
+    ) {
+        val påminnelseRecord = lagPåminnelseRecord(randomUUID())
+            .copy(sisteForespørselSendt = sisteForespørselSendt)
+        val resultat = påminnelseRecord.erForTidligÅSendePåminnelse(1)
+
+        assertThat(resultat).isEqualTo(forventetResultat)
     }
 
     private fun lagDialogmeldingRecord(
