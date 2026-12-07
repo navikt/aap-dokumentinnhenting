@@ -1,8 +1,8 @@
 [versions]
 kelvin = "2.0.186"
-behandlingsflyt = "0.0.686"
+behandlingsflyt = "0.0.687"
 tilgang = "1.0.243"
-aapBrev = "0.0.299"
+aapBrev = "0.0.301"
 
 [libraries]
 json = { module = "no.nav.aap.kelvin:json", version.ref = "kelvin" }
