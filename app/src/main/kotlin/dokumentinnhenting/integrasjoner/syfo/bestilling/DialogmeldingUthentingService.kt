@@ -31,21 +31,13 @@ class DialogmeldingUthentingService(
     private fun hentSendteDialogmeldinger(saksnummer: String): List<FellesDialogmeldingDto> {
         val sendteDialogmeldinger = dialogmeldingRepository.hentForSaksnummer(saksnummer)
 
-        val dialogmeldingIDerSomKanPåminnes = if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            leggTilManglendePåminnelser(
-                sendteDialogmeldinger.filter { it.dokumentasjonType == DokumentasjonType.L40 }
-            )
+        leggTilManglendePåminnelser(
+            sendteDialogmeldinger.filter { it.dokumentasjonType == DokumentasjonType.L40 }
+        )
 
-            val dialogmeldingIDerSomKanPåminnes = utledKanSendeManuellPåminnelseMedDato(
-                sendteDialogmeldinger.filter { it.dokumentasjonType == DokumentasjonType.L40 }
-            )
-
-            return sendteDialogmeldinger.map {
-                it.tilFellesDialogmeldingDto(dialogmeldingIDerSomKanPåminnes)
-            }
-        } else {
-            emptyMap<UUID, LocalDateTime?>()
-        }
+        val dialogmeldingIDerSomKanPåminnes = utledKanSendeManuellPåminnelseMedDato(
+            sendteDialogmeldinger.filter { it.dokumentasjonType == DokumentasjonType.L40 }
+        )
 
         return sendteDialogmeldinger.map {
             it.tilFellesDialogmeldingDto(dialogmeldingIDerSomKanPåminnes)
