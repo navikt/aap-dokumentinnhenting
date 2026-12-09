@@ -6,7 +6,6 @@ import dokumentinnhenting.prosessering.medDialogmeldingUuid
 import dokumentinnhenting.repositories.DialogmeldingRepositoryImpl
 import dokumentinnhenting.repositories.PåminnelseHistorikkRepositoryImpl
 import dokumentinnhenting.repositories.PåminnelseRepositoryImpl
-import dokumentinnhenting.unleash.FeatureToggles
 import dokumentinnhenting.unleash.UnleashGateway
 import dokumentinnhenting.util.DialogmeldingUUID
 import dokumentinnhenting.util.metrics.prometheus
@@ -54,13 +53,11 @@ class BehandlerDialogmeldingBestillingService(
         )
             ?: throw RuntimeException("Fant ikke bestilling eldre enn 1 dag hvis bruk til påminnelse i test, eller 14 dager hvis prod eller til bruk i brevpreview.")
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
-                bestilling,
-                PåminnelseStatus.PLANLAGT,
-                bestillerNavIdent
-            )
-        }
+        opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
+            bestilling,
+            PåminnelseStatus.PLANLAGT,
+            bestillerNavIdent
+        )
 
         val påminnelseUuid = bestillDialogmeldingPåminnelse(
             dto = BehandlingsflytToDokumentInnhentingBestillingDto(
@@ -104,13 +101,12 @@ class BehandlerDialogmeldingBestillingService(
             dialogmeldingUuid = dialogmeldingUuid.uuid
         )
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
-                bestilling,
-                PåminnelseStatus.AVBRUTT,
-                bestillerNavIdent
-            )
-        }
+        opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
+            bestilling,
+            PåminnelseStatus.AVBRUTT,
+            bestillerNavIdent
+        )
+
         prometheus.recordAutomatiskPurringEndret(aktiv = false)
     }
 
@@ -128,13 +124,12 @@ class BehandlerDialogmeldingBestillingService(
             dialogmeldingUuid = dialogmeldingUuid.uuid
         )
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
-                bestilling,
-                PåminnelseStatus.PLANLAGT,
-                bestillerNavIdent
-            )
-        }
+        opprettEllerOppdaterPåminnelseEksisterendeForespørsel(
+            bestilling,
+            PåminnelseStatus.PLANLAGT,
+            bestillerNavIdent
+        )
+
         prometheus.recordAutomatiskPurringEndret(aktiv = true)
     }
 
@@ -165,19 +160,18 @@ class BehandlerDialogmeldingBestillingService(
                 ),
                 samtaleRef = it.samtaleRef
             )
-            if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-                påminnelseRepository.opprettPåminnelseEllerOppdaterStatus(
-                    PåminnelseRecord(
-                        id = null,
-                        dialogmeldingId = it.dialogmeldingUuid,
-                        behandlingsReferanse = behandlingReferanse.referanse,
-                        status = PåminnelseStatus.PLANLAGT,
-                        påminnelseDato = bestillingOpprettetDato.plusDays(PÅMINNELSE_ANTALL_DAGER_TREKKE_FRA),
-                        opprettetTidspunkt = it.opprettet,
-                        sisteForespørselSendt = null
-                    )
+
+            påminnelseRepository.opprettPåminnelseEllerOppdaterStatus(
+                PåminnelseRecord(
+                    id = null,
+                    dialogmeldingId = it.dialogmeldingUuid,
+                    behandlingsReferanse = behandlingReferanse.referanse,
+                    status = PåminnelseStatus.PLANLAGT,
+                    påminnelseDato = bestillingOpprettetDato.plusDays(PÅMINNELSE_ANTALL_DAGER_TREKKE_FRA),
+                    opprettetTidspunkt = it.opprettet,
+                    sisteForespørselSendt = null
                 )
-            }
+            )
             connection.markerSavepoint()
             prometheus.recordPurringBestilt(automatisk = true)
         }
@@ -193,18 +187,12 @@ class BehandlerDialogmeldingBestillingService(
             opprettetDato = bestillingOpprettetDato
         )
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            val påminnelser = påminnelseRepository.hentPåminnelseForBehandlingsReferanse(behandlingsreferanse)
-            val bestillingerMedPåminnelse = bestillinger.filter { skalBestillingPåminnes(it, påminnelser) }
+        val påminnelser = påminnelseRepository.hentPåminnelseForBehandlingsReferanse(behandlingsreferanse)
+        val bestillingerMedPåminnelse = bestillinger.filter { skalBestillingPåminnes(it, påminnelser) }
 
-            log.info("Fant ${bestillingerMedPåminnelse.size} bestillinger som skal purres på for behandling $behandlingsreferanse")
+        log.info("Fant ${bestillingerMedPåminnelse.size} bestillinger som skal purres på for behandling $behandlingsreferanse")
 
-            return bestillingerMedPåminnelse
-        }
-
-        log.info("Fant ${bestillinger.size} bestillinger som skal purres på for behandling $behandlingsreferanse")
-
-        return bestillinger
+        return bestillingerMedPåminnelse
     }
 
     private fun skalBestillingPåminnes(
@@ -234,12 +222,10 @@ class BehandlerDialogmeldingBestillingService(
 
         val dialogmeldingUUID = lagreDialogmeldingBestillingOgOpprettJobb(dialogMeldingRecord)
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            opprettEllerOppdaterPåminnelseRecord(
-                dialogMeldingRecord,
-                Bruker(dto.bestillerNavIdent)
-            )
-        }
+        opprettEllerOppdaterPåminnelseRecord(
+            dialogMeldingRecord,
+            Bruker(dto.bestillerNavIdent)
+        )
 
         return dialogmeldingUUID
     }

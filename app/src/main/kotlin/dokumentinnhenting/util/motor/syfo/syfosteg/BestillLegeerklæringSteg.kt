@@ -17,7 +17,6 @@ import dokumentinnhenting.repositories.PåminnelseHistorikkRepository
 import dokumentinnhenting.repositories.PåminnelseHistorikkRepositoryImpl
 import dokumentinnhenting.repositories.PåminnelseRepository
 import dokumentinnhenting.repositories.PåminnelseRepositoryImpl
-import dokumentinnhenting.unleash.FeatureToggles
 import dokumentinnhenting.unleash.UnleashGateway
 import dokumentinnhenting.unleash.UnleashGatewayImpl
 import dokumentinnhenting.util.metrics.prometheus
@@ -87,10 +86,8 @@ class BestillLegeerklæringSteg(
             jsonValue
         )
 
-        if (unleash.isEnabled(FeatureToggles.KnappForManuellPaaminnelse)) {
-            oppdaterPåminnelseTabell(funnetBestilling, dialogmeldingUuid)
-            oppdaterPåminnelseHistorikkTabell(funnetBestilling)
-        }
+        oppdaterPåminnelseTabell(funnetBestilling, dialogmeldingUuid)
+        oppdaterPåminnelseHistorikkTabell(funnetBestilling)
 
         try {
             producer.send(record).get()
