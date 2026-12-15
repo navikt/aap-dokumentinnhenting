@@ -17,6 +17,7 @@ import dokumentinnhenting.integrasjoner.saf.JournalpostSak
 import dokumentinnhenting.integrasjoner.saf.JournalpostUtsendingsinfo
 import dokumentinnhenting.integrasjoner.saf.Journalposttype
 import dokumentinnhenting.integrasjoner.saf.Journalstatus
+import dokumentinnhenting.integrasjoner.saf.RelevantDato
 import dokumentinnhenting.integrasjoner.saf.SafDokumentoversiktFagsakDataResponse
 import dokumentinnhenting.integrasjoner.saf.SafDokumentversiktFagsakData
 import dokumentinnhenting.integrasjoner.saf.SafJournalpostUtsendingsinfoData
@@ -275,48 +276,7 @@ object Fakes : AutoCloseable {
 
                 call.respond(
                     SafDokumentoversiktFagsakDataResponse(
-                        data = SafDokumentversiktFagsakData(
-                            DokumentoversiktFagsak(
-                                listOf(
-                                    Journalpost(
-                                        journalpostId = "123",
-                                        dokumenter = listOf(
-                                            DokumentInfo(
-                                                dokumentInfoId = "1234",
-                                                tittel = "tittel",
-                                                brevkode = "kode",
-                                                dokumentvarianter = listOf(
-                                                    Dokumentvariant(
-                                                        variantformat = Variantformat.ARKIV,
-                                                        saksbehandlerHarTilgang = true
-                                                    )
-                                                ),
-                                            )
-                                        ),
-                                        tittel = "tittel",
-                                        journalposttype = Journalposttype.I,
-                                        temanavn = "aap",
-                                        behandlingstemanavn = "aap",
-                                        datoOpprettet = LocalDateTime.now().minusDays(1),
-                                        relevanteDatoer = null,
-                                        journalstatus = Journalstatus.JOURNALFOERT,
-                                        tema = "AAP",
-                                        behandlingstema = null,
-                                        sak = JournalpostSak(
-                                            JournalpostSak.Sakstype.FAGSAK,
-                                            "AAP",
-                                            "KELIVN",
-                                            "1A2B3C"
-                                        ),
-                                        avsenderMottaker = AvsenderMottaker(
-                                            "0123456789",
-                                            type = AvsenderMottaker.AvsenderMottakerIdType.FNR,
-                                            "Test Testesen"
-                                        ),
-                                    )
-                                )
-                            )
-                        ),
+                        data = SafDokumentversiktFagsakData(DokumentoversiktFagsak(safTestjournalposter())),
                         errors = null,
                         extensions = null
                     )
@@ -325,6 +285,52 @@ object Fakes : AutoCloseable {
             get("/rest/hentdokument/journalpostid/dokumentid/${Variantformat.ARKIV}") {
                 call.respond("")
             }
+        }
+    }
+
+    private fun safTestjournalposter(): List<Journalpost> {
+        val nå = LocalDateTime.now()
+        val innkommende = listOf(
+            "Legeerklæring ved arbeidsuførhet" to null,
+            "Opplysninger fra fastlege" to null,
+            "Epikrise fra sykehus" to null,
+            "Søknad om arbeidsavklaringspenger" to null,
+            "Uttalelse fra spesialist" to null,
+            "Rapport fra arbeidsrettet tiltak" to null,
+            "Opplysninger fra arbeidsgiver" to null,
+            "Oppfølgingsplan" to null,
+            "Tilleggsopplysninger til søknaden" to null,
+            "Vurdering fra fysioterapeut" to null,
+            "Dokumentasjon på utdanning" to null,
+            "Egenvurdering av arbeidsevne" to null,
+            "Meldekort" to "00-10.02",
+            "Korrigert meldekort" to "00-10.03",
+        )
+        val utgående = listOf("Forespørsel om legeerklæring", "Brev om videre oppfølging", "Vedtak om arbeidsavklaringspenger")
+        return (innkommende + utgående.map { it to null }).mapIndexed { indeks, (tittel, brevkode) ->
+            val journalføringstidspunkt = nå.minusDays(indeks.toLong())
+            Journalpost(
+                journalpostId = (123 + indeks).toString(),
+                dokumenter = listOf(
+                    DokumentInfo(
+                        dokumentInfoId = (1234 + indeks).toString(),
+                        tittel = tittel,
+                        brevkode = brevkode,
+                        dokumentvarianter = listOf(Dokumentvariant(Variantformat.ARKIV, saksbehandlerHarTilgang = true)),
+                    )
+                ),
+                tittel = tittel,
+                journalposttype = if (indeks < innkommende.size) Journalposttype.I else Journalposttype.U,
+                temanavn = "aap",
+                behandlingstemanavn = "aap",
+                datoOpprettet = journalføringstidspunkt.minusDays(1),
+                relevanteDatoer = listOf(RelevantDato(journalføringstidspunkt, RelevantDato.Datotype.DATO_JOURNALFOERT)),
+                journalstatus = Journalstatus.JOURNALFOERT,
+                tema = "AAP",
+                behandlingstema = null,
+                sak = JournalpostSak(JournalpostSak.Sakstype.FAGSAK, "AAP", "KELIVN", "1A2B3C"),
+                avsenderMottaker = AvsenderMottaker("0123456789", AvsenderMottaker.AvsenderMottakerIdType.FNR, "Test Testesen"),
+            )
         }
     }
 
