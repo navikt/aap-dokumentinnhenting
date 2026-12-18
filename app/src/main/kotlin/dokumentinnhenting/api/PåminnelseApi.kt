@@ -7,6 +7,7 @@ import com.papsign.ktor.openapigen.route.route
 import com.papsign.ktor.openapigen.route.tag
 import dokumentinnhenting.integrasjoner.syfo.bestilling.BehandlerDialogmeldingBestillingService
 import dokumentinnhenting.integrasjoner.syfo.bestilling.PåminnelseStatus
+import dokumentinnhenting.repositories.DialogmeldingRepositoryImpl
 import dokumentinnhenting.unleash.UnleashGateway
 import dokumentinnhenting.util.DialogmeldingUUID
 import dokumentinnhenting.util.Tags
@@ -86,6 +87,7 @@ fun NormalOpenAPIRoute.påminnelseApi(
         ) { req ->
             val response = dataSource.transaction { connection ->
                 val service = BehandlerDialogmeldingBestillingService.konstruer(connection, unleash)
+                val dialogmeldingRepository = DialogmeldingRepositoryImpl(connection)
 
                 val påminnelser = service.hentPåminnelserForBehandling(BehandlingReferanse(req.behandlingsreferanse))
 
@@ -94,7 +96,8 @@ fun NormalOpenAPIRoute.påminnelseApi(
                         PåminnelseDto(
                             status = mapPåminnelseStatusTilResponse(it.status),
                             påminnelseDato = it.påminnelseDato,
-                            opprettetTidspunkt = it.opprettetTidspunkt
+                            bestillingOpprettetTidspunkt = dialogmeldingRepository.hentByDialogId(it.dialogmeldingId)?.opprettet
+                                ?: throw IllegalStateException("Fant ikke bestilling for påminnelse med dialogmeldingUuid ${it.dialogmeldingId}"),
                         )
                     }
                 )

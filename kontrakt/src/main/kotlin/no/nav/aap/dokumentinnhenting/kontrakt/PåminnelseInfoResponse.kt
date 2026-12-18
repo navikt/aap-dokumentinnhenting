@@ -10,7 +10,7 @@ public data class PåminnelseInfoResponse(
 public data class PåminnelseDto(
     val status: PåminnelseStatusResponse,
     val påminnelseDato: LocalDate,
-    val opprettetTidspunkt: LocalDateTime,
+    val bestillingOpprettetTidspunkt: LocalDateTime,
 )
 
 public enum class PåminnelseStatusResponse {
